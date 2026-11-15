@@ -64,7 +64,6 @@ alias rip 'expac --timefmt="%Y-%m-%d %T" "%l\t%n %v" | sort | tail -200 | nl'
 alias rmpkg 'sudo pacman -Rdd'
 alias tarnow 'tar -acf'
 alias untar 'tar -zxvf'
-alias upd /usr/bin/garuda-update
 alias vdir 'vdir --color=auto'
 alias wget 'wget -c'
 
