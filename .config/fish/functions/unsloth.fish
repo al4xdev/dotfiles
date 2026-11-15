@@ -6,6 +6,9 @@ function unsloth --description 'Unsloth CLI/Studio sem deixar cache na pasta de 
     set -l studio_home ~/.unsloth/studio
     set -lx UNSLOTH_COMPILE_LOCATION $studio_home/compiled_cache
 
+    # Sem argumentos, o CLI só reclama de "Missing command": abrir o Studio, que é o uso comum.
+    test (count $argv) -eq 0; and set argv studio
+
     if test "$argv[1]" = studio
         set -l rest $argv[2..-1]
         # 8888 é a porta do h3; sem -p explícito o Studio sobe na 8889
