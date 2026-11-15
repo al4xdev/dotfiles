@@ -23,6 +23,12 @@ fish_add_path -g ~/.config/my_scripts
 fish_add_path -g ~/.local/bin
 fish_add_path -g ~/git/my/google-cloud-sdk/bin
 
+# Downloads do Hugging Face (Unsloth, ComfyUI, scripts) ficam junto dos modelos em
+# /home/old_mig, que vai inteiro para o SSD SATA no futuro. Só hub/ e xet/ mudam:
+# HF_HOME (token de login) continua em ~/.cache/huggingface.
+set -gx HF_HUB_CACHE /home/old_mig/huggingface/hub
+set -gx HF_XET_CACHE /home/old_mig/huggingface/xet
+
 if test -f ~/.cargo/env.fish
     source ~/.cargo/env.fish
 end
