@@ -167,9 +167,10 @@
     - id: alex-grammar-fix
       name: ../../../git/my/dsh-customs/plugins/grammar-fix/index.mjs
       config:
-        model: strata-local/gemma4-26b-a4b
+        model: deepseek-official/deepseek-flash
         language: en
         naturalTips: false
+        effort: off
     - id: alex-managed-plans
       name: ../../../git/my/dsh-customs/plugins/managed-plans/index.mjs
       config:
