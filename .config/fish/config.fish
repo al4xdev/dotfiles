@@ -23,11 +23,24 @@ fish_add_path -g ~/.config/my_scripts
 fish_add_path -g ~/.local/bin
 fish_add_path -g ~/git/my/google-cloud-sdk/bin
 
-# Downloads do Hugging Face (Unsloth, ComfyUI, scripts) ficam junto dos modelos em
-# /home/old_mig, que vai inteiro para o SSD SATA no futuro. Só hub/ e xet/ mudam:
-# HF_HOME (token de login) continua em ~/.cache/huggingface.
-set -gx HF_HUB_CACHE /home/old_mig/huggingface/hub
-set -gx HF_XET_CACHE /home/old_mig/huggingface/xet
+# Modelos e caches grandes (HF, Unsloth, ComfyUI, GGUF) apontam para MODELS_ROOT,
+# que é um path só — quando o SSD SATA chegar, muda-se lá e não em cada app.
+# O arquivo abaixo é o mesmo que o systemd lê no login, então terminal e app
+# gráfico enxergam exatamente a mesma raiz.
+set -l models_conf ~/.config/environment.d/10-models.conf
+if test -f $models_conf
+    # KEY=VAL puro, lido e não executado: o systemd não roda shell aqui, então
+    # aspas/export/comentário-no-valor não podem ter significados diferentes.
+    for line in (string match -rv '^\s*(#|$)' < $models_conf)
+        string match -qr '^[A-Za-z_][A-Za-z0-9_]*=' -- $line; or begin
+            echo "10-models.conf: linha ignorada: $line" >&2
+            continue
+        end
+        set -l kv (string split -m1 = -- $line)
+        # ${MODELS_ROOT} é o único expandido — o mesmo que o systemd faz.
+        set -gx $kv[1] (string replace -a '${MODELS_ROOT}' "$MODELS_ROOT" -- $kv[2])
+    end
+end
 
 if test -f ~/.cargo/env.fish
     source ~/.cargo/env.fish
