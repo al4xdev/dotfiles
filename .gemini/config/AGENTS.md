@@ -49,11 +49,11 @@ names/files, a snippet, any output that unblocks their next step), **proactively
 put it on the clipboard** via `wl-copy` and let them know it's there — don't make
 them copy it by hand or just "show" it on screen.
 
-When invoking from an environment that might lack Wayland session variables, resolve them dynamically:
+Run it via `systemd-run --user` with `-f` so `run_command` cleanup doesn't kill
+the clipboard owner on exit (Wayland session vars are already set):
 ```bash
-WAYLAND_DISPLAY=$(find "/run/user/$(id -u)/" -maxdepth 1 -name "wayland-*" -not -name "*.lock" -printf "%f\n" 2>/dev/null | head -n 1) XDG_RUNTIME_DIR="/run/user/$(id -u)" wl-copy
+systemd-run --user --quiet --collect wl-copy -f "text or command here"
 ```
-Especially when you ask them to run a command: deliver it already piped into `wl-copy`.
 
 
 ## Planning directory (`.plan/`) & Dumps (`.dumps/`)
