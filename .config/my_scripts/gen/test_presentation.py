@@ -15,7 +15,7 @@ SPEC.loader.exec_module(gen)
 RUN = "cb5f12c5f8b6418e97b5e13a5c369c22"
 STATUS = {"unit": "gen.service", "state": "active", "substate": "running", "owned": True,
           "run": RUN, "profile": "video", "uncertain": False, "readiness": "not-verified"}
-START = {"result": "started", "run": RUN, "profile": "qw", "readiness": "not-verified"}
+START = {"result": "started", "run": RUN, "profile": "qw4", "readiness": "not-verified"}
 STOP = {"result": "stopped", "readiness": "not-verified"}
 
 
@@ -47,7 +47,7 @@ class PresentationTests(unittest.TestCase):
         return code, stdout.getvalue(), stderr.getvalue()
 
     def test_headless_exact_success_schemas_without_rich(self):
-        for args, result, expected in ((["--headless", "qw"], START, call.start("qw", [])),
+        for args, result, expected in ((["--headless", "qw4"], START, call.start("qw4", [])),
                                        (["--headless", "stop"], STOP, call.stop()),
                                        (["--headless", "status"], STATUS, call.status())):
             with self.subTest(args=args), patch.object(gen, "rich_console", side_effect=AssertionError("Rich forbidden")):
@@ -76,11 +76,11 @@ class PresentationTests(unittest.TestCase):
                         self.assertEqual(self.controller.mock_calls, [call.start(profile, args)])
 
     def test_post_profile_headless_is_not_consumed(self):
-        code, stdout, stderr = self.invoke(["qw", "--headless"])
+        code, stdout, stderr = self.invoke(["qw4", "--headless"])
         self.assertEqual((code, stderr), (0, ""))
         self.assertIn("◆ gen", stdout)
         self.assertNotIn('"result"', stdout)
-        self.controller.start.assert_called_once_with("qw", ["--headless"])
+        self.controller.start.assert_called_once_with("qw4", ["--headless"])
 
     def test_human_status_copper_only_on_eligible_tty(self):
         for tty, env, color in ((True, {}, True), (False, {}, False), (True, {"NO_COLOR": ""}, False),
@@ -113,11 +113,11 @@ class PresentationTests(unittest.TestCase):
         for result, heading in (("started", "Start requested"), ("already-running", "Profile already running")):
             self.controller.reset_mock()
             self.controller.start.return_value = {**START, "result": result}
-            _, stdout, _ = self.invoke(["qw"])
+            _, stdout, _ = self.invoke(["qw4"])
             self.assertIn(heading, stdout)
             self.assertIn("gen logs", stdout)
             self.assertIn("Not verified", stdout)
-            self.assertEqual(self.controller.mock_calls, [call.start("qw", [])])
+            self.assertEqual(self.controller.mock_calls, [call.start("qw4", [])])
         for result, heading in (("stopped", "Stop completed"), ("not-running", "No service running")):
             self.controller.reset_mock()
             self.controller.stop.return_value = {**STOP, "result": result}
@@ -233,7 +233,7 @@ class PresentationTests(unittest.TestCase):
         _, stdout, _ = self.invoke(["status"])
         self.assertIn("[red]literal[/red]", stdout)
         with patch.object(gen, "rich_console", return_value=None):
-            code, stdout, stderr = self.invoke(["qw"])
+            code, stdout, stderr = self.invoke(["qw4"])
         self.assertEqual((code, stderr), (0, ""))
         self.assertIn("Start requested", stdout)
         self.assertIn("Not verified", stdout)
@@ -241,12 +241,12 @@ class PresentationTests(unittest.TestCase):
     def test_render_failure_after_start_is_plain_success(self):
         gen.rich_console(io.StringIO())
         with patch("rich.table.Table.grid", side_effect=RuntimeError("PRIVATE renderer failure")):
-            code, stdout, stderr = self.invoke(["qw"])
+            code, stdout, stderr = self.invoke(["qw4"])
         self.assertEqual((code, stderr), (0, ""))
         self.assertIn("Start requested", stdout)
         self.assertEqual(stdout.count("◆ gen"), 1)
         self.assertNotIn("PRIVATE", stdout)
-        self.controller.start.assert_called_once_with("qw", [])
+        self.controller.start.assert_called_once_with("qw4", [])
 
     def test_import_is_inert_and_does_not_load_rich(self):
         before = set(sys.modules)

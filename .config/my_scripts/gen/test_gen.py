@@ -91,7 +91,7 @@ class ControllerTests(unittest.TestCase):
 
     def test_full_environment_cwd_private_args(self):
         with patch.dict(os.environ, {"GEN_SECRET": "private-value", "PYTHONUNBUFFERED": "unchanged"}):
-            result = self.controller.start("qw", ["--ctx-size", "SECRET ARG", "--port=9000"])
+            result = self.controller.start("qw4", ["--ctx-size", "SECRET ARG", "--port=9000"])
             launch = gen.read_private(self.controller.state / result["run"] / "launch.json")
             self.assertEqual(launch["env"], dict(os.environ))
         self.assertEqual(launch["cwd"], os.getcwd())
@@ -184,7 +184,7 @@ class ControllerTests(unittest.TestCase):
     def test_tool_exception_does_not_expose_secrets(self):
         self.manager.raise_start = True
         with self.assertRaises(gen.Refused) as caught:
-            self.controller.start("qw", ["SECRET"])
+            self.controller.start("qw4", ["SECRET"])
         self.assertNotIn("SECRET", str(caught.exception))
         self.assertTrue(self.controller.status()["uncertain"])
 
@@ -288,7 +288,7 @@ class ControllerTests(unittest.TestCase):
         self.assertIn("truncated", lines[0][1])
         self.assertEqual(lines[1], (2, "second\n"))
 
-    def test_qw_all_flags_are_passed_verbatim_through_cli(self):
+    def test_text_profile_flags_are_passed_verbatim_through_cli(self):
         import io
         from contextlib import redirect_stdout
         for profile in gen.TEXT_PROFILES:

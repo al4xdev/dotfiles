@@ -17,12 +17,10 @@ source ~/.config/fish/completions/gen.fish
 
 gen image
 gen video
-gen qw                     # original isolated Bonsai launcher
-gen gmmax                  # original Gemma profile
-gen gmno
-gen gmmed
-gen gmrol
-gen gmlow
+gen gm                     # Gemma 4 26B-A4B (NInfer)
+gen qw4                    # Qwen4 35B-A3B (NInfer)
+gen qw4 --uncen            # Qwen4 abliterated (uncensored)
+gen qw4 --vision           # with the vision tower
 gen status
 gen logs                   # last 50 lines
 gen logs 1 100             # inclusive range, at most 500 lines
@@ -110,7 +108,8 @@ Parent user-slice limits may still apply. No restart policy or boot enablement.
 Original external launchers stay untouched:
 - `/home/alex/.config/my_scripts/start.sh`
 - `/home/alex/.config/my_scripts/start_video.sh`
-- `/home/alex/Applications/bonsai2/run-bonsai2.fish`
+- `/home/alex/Applications/ninfer-all/run-gemma4-ninfer.fish`
+- `/home/alex/Applications/ninfer-all/run-qwen4-ninfer.fish`
 
 The five Gemma launchers and `launchers/provenance.json` accompany this tool.
 Their exact argv is derived from the old fish abbreviations; sampler quoting,

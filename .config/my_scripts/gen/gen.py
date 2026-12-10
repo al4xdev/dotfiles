@@ -16,18 +16,16 @@ from contextlib import contextmanager
 from pathlib import Path
 
 UNIT = "gen.service"
-TEXT_PROFILES = ("gm", "qw", "qw2", "ink")
-# Both local models run on NInfer now, one at a time through gen.service: qw is
-# the 27B ternary Bonsai (262144 tokens), gm the Gemma 4 26B-A4B MoE with its
-# experts in pinned host RAM (also 262144 after the rk4v4 KV switch), and qw2 the
-# Qwen3.6-35B-A3B MoE with host experts (65536 tokens, rk4v4 KV), and ink the
-# Inkling 2 Mini UD-IQ4_XS looped MoE with host experts (65536 tokens). The llama.cpp
-# profiles were retired with the models they loaded.
+TEXT_PROFILES = ("gm", "qw4")
+# The local models run on NInfer, one at a time through gen.service: gm is the
+# Gemma 4 26B-A4B MoE with its experts in pinned host RAM (262144, rk4v4 KV) and
+# qw4 the Qwen4-35B-A3B UD-IQ4_XS MoE with host experts (262144 tokens, rk4v4 KV;
+# `gen qw4 --uncen` loads its abliterated UD-Q4_K_M). The llama.cpp profiles were
+# retired with the models they loaded, and so were ink (Inkling 2), qw (Bonsai 2
+# 27B) and qw2 (Qwen3.6-35B-A3B) when their models were deleted.
 ORIGINAL = {
     "gm": Path("/home/alex/Applications/ninfer-all/run-gemma4-ninfer.fish"),
-    "qw": Path("/home/alex/Applications/ninfer-all/run-bonsai2-ninfer.fish"),
-    "qw2": Path("/home/alex/Applications/ninfer-all/run-qwen35b-ninfer.fish"),
-    "ink": Path("/home/alex/Applications/ninfer-all/run-inkling2-ninfer.fish"),
+    "qw4": Path("/home/alex/Applications/ninfer-all/run-qwen4-ninfer.fish"),
 }
 LAUNCHERS = {
     "image": Path("/home/alex/.config/my_scripts/start.sh"),
