@@ -18,19 +18,6 @@
       # DeepSeek flash: the default child route (catalog id of dsh-llm-deepseek).
       - provider: deepseek-official
         model: deepseek-flash
-      # Google Anti Gravity. `gemini-4-pro` is not in the Cloud Code Assist
-      # catalog yet: the Gemini 4 Argon trial exposes gemini-4-argon-high,
-      # -medium and -low (plugins/dsh-antigravity/src/models.ts).
-      - provider: google-antigravity
-        model: gemini-4-argon-high
-      # Gemini 3.8 Flash. Effort is the model id, not a separate reasoning field
-      # (plugins/dsh-antigravity/src/models.ts).
-      - provider: google-antigravity
-        model: gemini-4-hydrogen-high
-      - provider: google-antigravity
-        model: gemini-4-hydrogen-medium
-      - provider: google-antigravity
-        model: gemini-4-hydrogen-low
       # xAI Grok. Catalog id of the signed-in `xai` route; matches ~/.dsh-tui/model.json.
       - provider: xai
         model: grok-4.7
@@ -43,11 +30,6 @@
       - provider: openai-codex
         model: gpt-6.1-sol
         thresholdRatio: 0.69853
-# Research uses the existing Google OAuth; web_fetch stays on the HTTP provider.
-- id: web
-  config:
-    searchProvider: google-antigravity
-    fetchProvider: http
 - id: web-search-deepseek
   disabled: true
 # No telemetry to DeepSeek: the dsh-base row that ships session-log excerpts (after
@@ -57,14 +39,10 @@
 # Quota resets use a separate24h cap; keep exactly one recovery engine.
 - id: llm-retry
   disabled: true
-# Harness recovery: provider reset hints are waited up to the shared 24h provider-wait cap; larger minimums suspend.
-- id: llm-pi-ai-antigravity
-  config:
-    webSearch: true
-    searchModel: gemini-4-hydrogen-low
-    quotaResetRetry:
-      enabled: true
-      maxWaitMs: 86400000
+# DSH 0.3 ships the native read-before-write policy disabled; alex-file-observation-coverage
+# wraps it (only `write` needs a prior full read), so it must be on.
+- id: fs-observation-policy
+  disabled: false
 - id: session-title-llm
   disabled: true
 - id: plan-mode
@@ -142,8 +120,6 @@
       name: ../../../git/my/dsh-customs/plugins/agent-self-heal/lib/index-v7-unified.mjs
       config:
         {}
-    - id: alex-session-bridge
-      name: ../../../git/my/dsh-customs/plugins/session/bridge.mjs
     - id: alex-file-observation-coverage
       name: ../../../git/my/dsh-customs/plugins/apply-patch/observation.mjs
     - id: alex-workspace-context
@@ -152,6 +128,9 @@
       name: ../../../git/my/dsh-customs/plugins/project-mcp/index.mjs
     - id: alex-browser
       name: ../../../git/my/dsh-customs/plugins/browser/index.mjs
+      config:
+        allowHeaded: true
+        agentProfile: true
     - id: alex-music
       name: ../../../git/my/dsh-customs/plugins/music/index.mjs
     - id: alex-claude-bare-dsh
@@ -160,8 +139,6 @@
       name: ../../../git/my/dsh-customs/plugins/clipboard/index.mjs
     - id: alex-trash
       name: ../../../git/my/dsh-customs/plugins/trash/index.mjs
-    - id: alex-wait
-      name: ../../../git/my/dsh-customs/plugins/wait/index.mjs
     - id: alex-peak-gate
       name: ../../../git/my/dsh-customs/plugins/peak-gate/index.mjs
     - id: alex-grammar-fix
@@ -178,8 +155,6 @@
         autonomousByDefault: false
     - id: alex-managed-plans-tui
       name: ../../../git/my/dsh-customs/plugins/managed-plans/tui.mjs
-    - id: antigravity-tui-login
-      name: ../../../git/my/dsh-customs/plugins/dsh-antigravity/tui-login.mjs
 # The `standard` preset is bash-first (2026-11-13). Frontier models (trained on Claude
 # Code) read, list and search through the shell, so tools that duplicate it only cost
 # prefix and steer against training. Against the stock composition:
@@ -254,15 +229,13 @@
         config:
           - id: tool-subagent-control
             name: '@deepseek-ai/dsh-tool-subagent-control'
-          - id: tool-subagent-list-agents
-            name: '@deepseek-ai/dsh-tool-subagent-control/list-agents'
           - id: tool-subagent
             name: '@deepseek-ai/dsh-tool-subagent'
             config:
               provider: spawn
               toolName: subagent
-              modelSelectionSettings: true
-              backgroundMode: continuable
+              modelSelection: true
+              modelDiscovery: true
       - id: tool-ask-user
         name: '@deepseek-ai/dsh-tool-ask-user'
       - id: tool-todo

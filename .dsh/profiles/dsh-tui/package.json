@@ -2,18 +2,16 @@
   "name": "dsh-profile-dsh-tui",
   "private": true,
   "dependencies": {
-    "@deepseek-ai/dsh-agent": "0.2.0-rc.2",
-    "@deepseek-ai/dsh-agent-preset": "0.2.0-rc.2",
-    "@deepseek-ai/dsh-agent-preset-registry": "0.2.0-rc.2",
-    "@deepseek-ai/dsh-llm-pi-ai-antigravity": "link:../../../git/my/dsh-customs/plugins/dsh-antigravity",
+    "@deepseek-ai/dsh-agent": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-agent-preset": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-agent-preset-registry": "0.3.0-rc.1",
     "@deepseek-harness-tui/dsh-tui": "link:../../../git/my/dsh-customs/frontend/dsh-tui"
   },
   "dsh": {
     "profile": {
       "bundles": [
         "@deepseek-ai/dsh-base",
-        "@deepseek-harness-tui/dsh-tui",
-        "@deepseek-ai/dsh-llm-pi-ai-antigravity"
+        "@deepseek-harness-tui/dsh-tui"
       ]
     }
   }
