@@ -1,0 +1,195 @@
+# Companion: the owner's personal assistant on the DSH web composition, served only to
+# the tailnet by the dsh-companion user service. It works one level above the owner's
+# sessions: it finds them (session search), hands them work (session_send_message) and
+# keeps its own conversations in dsh-companion-workspace.
+- id: agent-default-model
+  config:
+    provider: deepseek-official
+    model: deepseek-flash
+    reasoningEffort: low
+# Pure API model voice: no harness identity, persona or self-narration in the prompt.
+- id: system-prompt
+  config:
+    includeHarnessIdentity: false
+    personaPrefix: ''
+    personaSuffix: ''
+- id: working-activity
+  config:
+    publish: false
+    publishIntervalMs: 500
+    narrate: false
+# No telemetry to DeepSeek.
+- id: session-telemetry-otel
+  disabled: true
+# Lets the assistant hand work to any ordinary session (web-only, off by default).
+- id: tool-session-control
+  disabled: false
+# Claude Code-like: free inside the conversation's directory, reads anywhere, and a
+# write outside it is denied by the sandbox and retried only with the owner's approval.
+- id: permission
+  config:
+    presets:
+      read-only:
+        sandbox: read-only
+        approval: ask
+      workspace-write:
+        sandbox: workspace-write
+        approval: ask
+      danger-full-access:
+        sandbox: danger-full-access
+        approval: never
+    defaultPreset: workspace-write
+- id: sandbox-policy
+  config:
+    mode: workspace-write
+    workspaceRoot: /home/alex/git/my/dsh-companion-workspace
+- id: approval
+  config:
+    policy: ask
+# A service: never open a browser. The tokenized login URL (a new token on every start)
+# goes to the owner's user journal: `journalctl --user -u dsh-companion | grep token=`.
+- id: web-runtime
+  config:
+    openBrowser: false
+    printUrl: true
+    surfaceContext: false
+# One preset. `standard` is redefined whole: a profile patch replaces a preset's
+# `plugins` list, it does not merge it. Same choices as dsh-tui's bash-first standard
+# (see that profile's comments): bash/fs adapters, no glob/grep, tool-result clearing,
+# no native plan mode, subagent_fork or workflow; plus schedule and Office documents.
+- id: preset-chat
+  disabled: true
+- id: preset-ptc
+  disabled: true
+- id: preset-minimal
+  disabled: true
+- id: preset-cordis
+  disabled: true
+- id: preset-standard
+  name: '@deepseek-ai/dsh-agent-preset'
+  config:
+    id: standard
+    order: 1
+    plugins:
+      - id: persona
+        name: '@deepseek-ai/dsh-persona'
+        config:
+          prefix: >-
+            You are Alex's personal assistant and session manager. Talk with Alex like a
+            chat assistant, in Alex's language. Small things you do yourself. Work that
+            belongs to a project goes to that project's session: find it with session_list,
+            send it the task with session_send_message, collect the answer with
+            session_wait, and report back; start a new session with session_start when none
+            fits. A session's answer is its own report: relay it, do not re-verify its work
+            yourself unless asked. Use subagent only for disposable one-off jobs.
+      - id: agent-instructions
+        name: '@deepseek-ai/dsh-agent-instructions'
+        config:
+          maxBytes: 65536
+      - id: time-context
+        name: '@deepseek-ai/dsh-time-context'
+      - id: alex-bash-tools
+        name: ../../../git/my/dsh-customs/plugins/bash-tools/index.mjs
+      - id: alex-fs-tools
+        name: ../../../git/my/dsh-customs/plugins/fs-tools/index.mjs
+      - id: tool-jobs
+        name: '@deepseek-ai/dsh-tool-jobs'
+      - id: tool-schedule
+        name: '@deepseek-ai/dsh-tool-schedule'
+      - id: skill-filesystem
+        name: '@deepseek-ai/dsh-skill-filesystem'
+      - id: tool-skill
+        name: '@deepseek-ai/dsh-tool-skill'
+      - id: command-goal
+        name: '@deepseek-ai/dsh-command-goal'
+      - id: tool-goal
+        name: '@deepseek-ai/dsh-tool-goal'
+      - id: compaction
+        name: cordis:group
+        group: true
+        isolate:
+          compaction: true
+          toolResultPruner: true
+        config:
+          - id: compaction-basic
+            name: '@deepseek-ai/dsh-compaction-basic'
+          - id: command-compact
+            name: '@deepseek-ai/dsh-command-compact'
+          - id: alex-tool-result-clearing
+            name: ../../../git/my/dsh-customs/plugins/tool-result-clearing/index.mjs
+            config:
+              thresholdChars: 8192
+              headChars: 4096
+              tailChars: 1024
+              keepRecent: 12
+              clearAtLeastTokens: 20000
+              idleSeconds: 3900
+      - id: delegation
+        name: cordis:group
+        group: true
+        isolate:
+          workflowEngine: true
+        config:
+          - id: tool-subagent-control
+            name: '@deepseek-ai/dsh-tool-subagent-control'
+          - id: tool-subagent
+            name: '@deepseek-ai/dsh-tool-subagent'
+            config:
+              provider: spawn
+              toolName: subagent
+              modelSelection: true
+              modelDiscovery: true
+      - id: tool-ask-user
+        name: '@deepseek-ai/dsh-tool-ask-user'
+      - id: tool-todo
+        name: '@deepseek-ai/dsh-tool-todo'
+        config:
+          allowParallelInProgress: true
+      - id: tool-web
+        name: '@deepseek-ai/dsh-tool-web'
+        config:
+          fetch: true
+          searchTimeoutMs: 60000
+          search: false
+      - id: present
+        name: '@deepseek-ai/dsh-tool-present'
+      - id: tool-document
+        name: '@deepseek-ai/dsh-tool-document'
+- insert:
+    - id: alex-research
+      name: ../../../git/my/dsh-customs/plugins/research/index.mjs
+    - id: alex-llm-resilience
+      name: ../../../git/my/dsh-customs/plugins/llm-resilience/lib/index-v6-unified.mjs
+      config: {}
+    - id: alex-codex-transient-close
+      name: ../../../git/my/dsh-customs/plugins/codex-transient-close/index.mjs
+    - id: alex-agent-self-heal
+      name: ../../../git/my/dsh-customs/plugins/agent-self-heal/lib/index-v7-unified.mjs
+      config: {}
+    - id: alex-workspace-context
+      name: ../../../git/my/dsh-customs/plugins/workspace-context/index.mjs
+    - id: alex-project-mcp
+      name: ../../../git/my/dsh-customs/plugins/project-mcp/index.mjs
+    - id: alex-browser
+      name: ../../../git/my/dsh-customs/plugins/browser/index.mjs
+      config:
+        allowHeaded: true
+        agentProfile: true
+    - id: alex-music
+      name: ../../../git/my/dsh-customs/plugins/music/index.mjs
+    - id: alex-claude-bare-dsh
+      name: ../../../git/my/dsh-customs/plugins/claude-bare-dsh/index.mjs
+    - id: alex-trash
+      name: ../../../git/my/dsh-customs/plugins/trash/index.mjs
+    - id: alex-session-manager
+      name: ../../../git/my/dsh-customs/plugins/session-manager/index.mjs
+- id: llm-retry
+  disabled: true
+# The harness developer context (implementation checkout, `pnpm run dev:web` HMR notes)
+# is for people developing DSH itself, not for a personal assistant.
+- id: harness-dev-context
+  disabled: true
+- id: ui-settings-general
+  name: "@deepseek-ai/dsh-client-ui-settings-general"
+  config:
+    welcomeNoticeVersion: 2026-09-28.1
