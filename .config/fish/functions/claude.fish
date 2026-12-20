@@ -20,17 +20,18 @@ print(int(ctx * 0.75))
 ' "$url"
 end
 
-function _claude_start_router --description "Start inline Anthropic router (local NInfer + DeepSeek opus)"
+function _claude_start_router --description "Start inline Anthropic router (local NInfer + DeepSeek opus/web_search)"
     set -l port_file $argv[1]
     set -l local_url $argv[2]
     set -l deepseek_url $argv[3]
     set -l deepseek_model $argv[4]
+    set -l deepseek_small $argv[5]
 
     set -l router_py '
 import http.client, json, os, signal, sys, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-port_file, local_raw, ds_raw, ds_model = sys.argv[1:5]
+port_file, local_raw, ds_raw, ds_model, ds_small = sys.argv[1:6]
 local_url = urllib.parse.urlsplit(local_raw)
 ds_url = urllib.parse.urlsplit(ds_raw)
 ds_key = os.environ.get("DEEPSEEK_API_KEY", "").strip()
@@ -49,7 +50,8 @@ class Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length") or 0)
         body = self.rfile.read(length) if length > 0 else b""
         use_ds = False
-        if body and ds_key:
+        data = None
+        if body:
             try:
                 data = json.loads(body)
             except (ValueError, UnicodeDecodeError):
@@ -57,10 +59,24 @@ class Handler(BaseHTTPRequestHandler):
             if isinstance(data, dict):
                 model = str(data.get("model") or "")
                 low = model.lower()
-                if low.startswith("deepseek") or "opus" in low:
+                tools = data.get("tools")
+                is_web_search = (
+                    isinstance(tools, list)
+                    and len(tools) > 0
+                    and all(isinstance(t, dict) and str(t.get("type") or "").startswith("web_search") for t in tools)
+                )
+                if ds_key and (low.startswith("deepseek") or "opus" in low or is_web_search):
                     use_ds = True
-                    if ds_model and low.startswith("deepseek") and model != ds_model:
+                    if is_web_search and ds_small:
+                        data["model"] = ds_small
+                        body = json.dumps(data).encode("utf-8")
+                    elif ds_model and low.startswith("deepseek") and model != ds_model:
                         data["model"] = ds_model
+                        body = json.dumps(data).encode("utf-8")
+                elif isinstance(tools, list):
+                    kept = [t for t in tools if not (isinstance(t, dict) and str(t.get("type") or "custom") != "custom")]
+                    if len(kept) != len(tools):
+                        data["tools"] = kept
                         body = json.dumps(data).encode("utf-8")
         target = ds_url if use_ds else local_url
         headers = {k: v for k, v in self.headers.items() if k.lower() not in skip_req}
@@ -129,7 +145,7 @@ finally:
     server.server_close()
 '
 
-    python3 -c "$router_py" "$port_file" "$local_url" "$deepseek_url" "$deepseek_model" >/dev/null 2>&1 &
+    python3 -c "$router_py" "$port_file" "$local_url" "$deepseek_url" "$deepseek_model" "$deepseek_small" >/dev/null 2>&1 &
     set -l router_pid $last_pid
 
     for i in (seq 1 100)
@@ -147,7 +163,7 @@ end
 
 function claude --description "claude CLI (bypass mode; auto-routes local NInfer and DeepSeek)"
     set -l env_args
-    set -l cli_args --dangerously-skip-permissions
+    set -l cli_args --dangerously-skip-permissions --disallowedTools ScheduleWakeup,CronCreate,CronList,CronDelete,ReportFindings,PushNotification,NotebookEdit,McpTaskCheck
     set -l local_url http://127.0.0.1:8080
     set -l deepseek_url https://api.deepseek.com/anthropic
     set -l deepseek_model 'deepseek-flash[1m]'
@@ -169,7 +185,7 @@ function claude --description "claude CLI (bypass mode; auto-routes local NInfer
 
     if test $has_local -eq 1; and test $has_deepseek -eq 1
         set port_file (mktemp /tmp/claude-router-XXXXXX.port)
-        set -l started (_claude_start_router "$port_file" "$local_url" "$deepseek_url" "$deepseek_model")
+        set -l started (_claude_start_router "$port_file" "$local_url" "$deepseek_url" "$deepseek_model" "$deepseek_small")
         if test (count $started) -eq 2
             set router_pid $started[1]
             set -l router_port $started[2]
