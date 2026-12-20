@@ -234,7 +234,20 @@ function claude --description "claude CLI (bypass mode; auto-routes local NInfer
             CLAUDE_CODE_AUTO_COMPACT_WINDOW=786432
     end
 
-    env $env_args claude $cli_args $argv
+    set -l ANTHROPIC_BASE_URL
+    set -l ANTHROPIC_AUTH_TOKEN
+    set -l ANTHROPIC_MODEL
+    set -l ANTHROPIC_DEFAULT_OPUS_MODEL
+    set -l ANTHROPIC_DEFAULT_SONNET_MODEL
+    set -l ANTHROPIC_DEFAULT_HAIKU_MODEL
+    set -l CLAUDE_CODE_SUBAGENT_MODEL
+    set -l CLAUDE_CODE_AUTO_COMPACT_WINDOW
+    for entry in $env_args
+        set -l kv (string split -m1 = -- "$entry")
+        set -x $kv[1] $kv[2]
+    end
+
+    command claude $cli_args $argv
     set -l rc $status
 
     if test -n "$router_pid"
