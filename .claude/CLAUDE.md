@@ -44,10 +44,6 @@ you touch and preserve useful existing comments.
 | `sonnet` | reading long files and transcripts; adversarial critique |
 | `opus`   | deciding, implementing, orchestrating                    |
 
-`sonnet` resolves to `claude-sonnet-5-5` (verified 2026-10-15). To pin an exact
-version, define an agent in `~/.claude/agents/` with the full model ID in its
-`model:` frontmatter.
-
 **Autonomous work: don't stop to ask what you can go measure.** When confidence
 in an answer is low, send critic subagents to attack it instead of interrupting.
 Reserve questions for decisions that are actually the user's.
