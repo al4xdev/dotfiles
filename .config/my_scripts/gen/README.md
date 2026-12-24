@@ -1,6 +1,6 @@
 # gen — personal model controller
 
-Standalone PC tool at `/home/alex/.config/my_scripts/gen`, independent of H3.
+Standalone PC tool at `/home/alex/.config/my_scripts/gen`.
 Python's standard library controls one transient `gen.service`; systemd supervises
 the original launchers. Rich decorates human results only. No pip, virtualenv,
 network access, boot service or automatic restart is required.
@@ -21,6 +21,9 @@ gen gm                     # Gemma 4 26B-A4B (NInfer)
 gen qw4                    # Qwen4 35B-A3B (NInfer)
 gen qw4 --uncen            # Qwen4 abliterated (uncensored)
 gen qw4 --vision           # with the vision tower
+gen muse                   # Muse Glimmer 1.5 30B (NInfer)
+gen muse --uncen           # Muse Glimmer with OpenUncensored runtime ablation
+gen muse --vision          # with the streamed vision tower
 gen status
 gen logs                   # last 50 lines
 gen logs 1 100             # inclusive range, at most 500 lines
@@ -73,20 +76,18 @@ produces one JSON object on stdout and no diagnostic text on stderr:
   other codes are `operation-failed` and `invalid-arguments`.
 - exits: 0 success/help, 1 refused/failed operation, 2 invalid CLI arguments.
 
-**Contract evolution:** older headless logs were numbered text and errors were
-text on stderr. They are now JSON, explicitly preparing for MCP. Original log
-characters (including ANSI) are JSON-escaped, not rewritten. Use bounded reads
+Original log characters (including ANSI) are JSON-escaped, not rewritten. Use bounded reads
 for agents; `--headless logs --follow` is rejected before any controller I/O.
 Human `--follow` pins the original private inode/run, has no total line limit,
 and Ctrl+C stops only its tail observer. It never switches models automatically.
 Finite reads truncate giant individual lines at 4096 characters and preserve
 line numbering; default tail returns the last 50 lines.
 
-After a profile name, every token belongs to its launcher: `gen qw --headless`
+After a profile name, every token belongs to its launcher: `gen qw4 --headless`
 does not activate controller headless mode; it forwards that argument verbatim.
 Unexpected parser/private OS errors do not echo caller arguments or secret paths.
 Import/help never starts models. MCP registration belongs to its caller project,
-not this standalone tool; H3 contains a thin native adapter.
+not this standalone tool.
 
 ## Ownership and safety
 
@@ -94,9 +95,7 @@ State remains in `~/.local/state/gen`; relocation never moves or edits it.
 A lock serializes start/stop. A different active profile is not replaced;
 request `gen stop` explicitly first. Uncertain start results are retained and
 never retried automatically. Stop verifies the service's transient flag, unique
-run description and exact controller invocation before touching it. The exact
-former H3 runner path is recognized for pre-migration owned services, with the
-same run marker and invocation boundaries, without restarting those models.
+run description and exact controller invocation before touching it.
 
 External recognized ComfyUI/llama-server processes block start and are never
 stopped by gen. This is not a universal GPU inventory. Reserve `gen.service`:
@@ -110,19 +109,7 @@ Original external launchers stay untouched:
 - `/home/alex/.config/my_scripts/start_video.sh`
 - `/home/alex/Applications/ninfer-all/run-gemma4-ninfer.fish`
 - `/home/alex/Applications/ninfer-all/run-qwen4-ninfer.fish`
-
-The five Gemma launchers and `launchers/provenance.json` accompany this tool.
-Their exact argv is derived from the old fish abbreviations; sampler quoting,
-reasoning and model/draft settings are frozen. Gemma uses fish without loading
-config; the original qw shebang behavior is preserved. Migrated abbreviations
-are retired when the function is sourced; other aliases remain untouched.
-
-`provenance.json` also carries an `extra_argv` list per profile: deliberate
-additions on top of the frozen expansion, currently `--cache-ram 20480` for
-every Gemma profile. A swapped-out slot state is then kept in host RAM instead
-of being recomputed, which is what makes alternating conversations (main and
-subagent, or two sessions on one port) reuse their prefix instead of paying the
-whole prefill again. The cache is a byte copy, so it costs RAM, not compute.
+- `/home/alex/Applications/ninfer-all/run-muse-ninfer.fish`
 
 Private launch files contain the original caller environment and may contain
 secrets. Never share them, version them or expose them to MCP. Model logs may
@@ -142,10 +129,3 @@ fish --no-config --no-execute ~/.config/my_scripts/gen/completions.fish
 Tests use fake service managers, instrumented printf-only launchers and private
 temporary text logs. Wheel smoke tests use `/usr/bin/python3 -I -S` without site
 packages or networking. No real model load/generation is part of validation.
-
-Historical migration backups/evidence remain local to the H3 checkout under
-`.dumps/gen-sacred-backup/`, `.dumps/gen-rich-backup/` and
-`.dumps/gen-migration-incident.md`. An earlier abbreviation migration had a test
-mock incident that may have reached gmmax; it was cancelled and documented.
-Do not retroactively claim that historical delivery never invoked a model.
-`.dumps` is not an external backup; preserve elsewhere for disk-loss protection.

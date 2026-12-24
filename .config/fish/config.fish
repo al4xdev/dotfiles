@@ -87,12 +87,6 @@ alias vdir 'vdir --color=auto'
 alias wget 'wget -c'
 
 # ----------------------------------------------------------------------------
-# Abbreviations
-# ----------------------------------------------------------------------------
-# Model launchers moved to gen; retire expansions cached by older shells.
-abbr --erase gmmax gmno gmmed gmrol gmlow qw
-
-# ----------------------------------------------------------------------------
 # Interactive Initialization
 # ----------------------------------------------------------------------------
 if status --is-interactive

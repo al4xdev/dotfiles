@@ -16,16 +16,18 @@ from contextlib import contextmanager
 from pathlib import Path
 
 UNIT = "gen.service"
-TEXT_PROFILES = ("gm", "qw4")
+TEXT_PROFILES = ("gm", "qw4", "muse")
 # The local models run on NInfer, one at a time through gen.service: gm is the
-# Gemma 4 26B-A4B MoE with its experts in pinned host RAM (262144, rk4v4 KV) and
-# qw4 the Qwen4-35B-A3B UD-IQ4_XS MoE with host experts (262144 tokens, rk4v4 KV;
-# `gen qw4 --uncen` loads its abliterated UD-Q4_K_M). The llama.cpp profiles were
-# retired with the models they loaded, and so were ink (Inkling 2), qw (Bonsai 2
-# 27B) and qw2 (Qwen3.6-35B-A3B) when their models were deleted.
+# Gemma 4 26B-A4B MoE with its experts in pinned host RAM (262144, rk4v4 KV),
+# qw4 the Qwen4-35B-A3B GSQ-RCO-IQ3_S MoE with host experts and its n-gram table
+# (262144 tokens, rk4v4 KV; `gen qw4 --uncen` loads the abliterated Heretic v3
+# GSQ-RCO-IQ3_S), and muse the dense Muse Glimmer 1.5 30B NVFP4, with the token
+# table in pinned host RAM, lookup drafts and streamed vision (65536 tokens,
+# rk4v4 KV; `gen muse --uncen` loads the OpenUncensored runtime ablation).
 ORIGINAL = {
     "gm": Path("/home/alex/Applications/ninfer-all/run-gemma4-ninfer.fish"),
     "qw4": Path("/home/alex/Applications/ninfer-all/run-qwen4-ninfer.fish"),
+    "muse": Path("/home/alex/Applications/ninfer-all/run-muse-ninfer.fish"),
 }
 LAUNCHERS = {
     "image": Path("/home/alex/.config/my_scripts/start.sh"),
@@ -154,16 +156,10 @@ class Controller:
     def owned(self, unit, run):
         if not run or unit.get("Transient") != "yes" or unit.get("Description") != f"gen-controller:{run['id']}":
             return False
-        # Accept only the exact former runner as well: relocation must not
-        # orphan a service we already own or require restarting its model.
-        runners = (self.runner, Path("/home/alex/git/my/h3/tools/gen/gen.py"))
-        for runner in runners:
-            invocation = f"{runner} _run {self.state / run['id'] / 'launch.json'}"
-            # systemctl serializes ExecStart, not argv; ordered invocation and
-            # boundaries exclude path prefixes and arbitrary lookalike scripts.
-            if re.search(r"(?:^|\s)" + re.escape(invocation) + r"(?:\s|;|$)", unit.get("ExecStart", "")):
-                return True
-        return False
+        invocation = f"{self.runner} _run {self.state / run['id'] / 'launch.json'}"
+        # systemctl serializes ExecStart, not argv; ordered invocation and
+        # boundaries exclude path prefixes and arbitrary lookalike scripts.
+        return bool(re.search(r"(?:^|\s)" + re.escape(invocation) + r"(?:\s|;|$)", unit.get("ExecStart", "")))
 
     def external(self):
         found = []

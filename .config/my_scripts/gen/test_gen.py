@@ -349,16 +349,16 @@ class ControllerTests(unittest.TestCase):
         with self.assertRaises(gen.Refused):
             self.controller.current()
 
-    def test_runner_shebang_path_interpreter_and_bonsai_environment(self):
+    def test_runner_shebang_path_interpreter_and_environment(self):
         interpreter = self.root / "fish"
-        interpreter.write_text('#!/bin/sh\nprintf "%s\\n%s\\n%s\\n%s\\n%s" "$1" "$2" "$3" "$BONSAI_CTX" "$BONSAI_PORT" > "$OUTPUT"\n')
+        interpreter.write_text('#!/bin/sh\nprintf "%s\\n%s\\n%s\\n%s\\n%s" "$1" "$2" "$3" "$TEST_CTX" "$TEST_PORT" > "$OUTPUT"\n')
         interpreter.chmod(0o700)
-        launcher = self.root / "fake-bonsai.fish"
+        launcher = self.root / "fake-launcher.fish"
         launcher.write_text("#!/usr/bin/env fish\n# Harmless fake: interpreter records original script and args.\n")
         launcher.chmod(0o700)
         output = self.root / "output"
         launch = self.root / "launch.json"
-        gen.write_private(launch, {"script": str(launcher), "args": ["--help", ""], "cwd": str(self.root), "env": {"PATH": str(self.root) + ":/usr/bin:/bin", "BONSAI_CTX": "4096", "BONSAI_PORT": "9999", "OUTPUT": str(output)}, "umask": 0o027})
+        gen.write_private(launch, {"script": str(launcher), "args": ["--help", ""], "cwd": str(self.root), "env": {"PATH": str(self.root) + ":/usr/bin:/bin", "TEST_CTX": "4096", "TEST_PORT": "9999", "OUTPUT": str(output)}, "umask": 0o027})
         result = subprocess.run([os.sys.executable, gen.__file__, "_run", str(launch)], capture_output=True, text=True, check=False)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(output.read_text(), f"{launcher}\n--help\n\n4096\n9999")
@@ -383,19 +383,6 @@ class ControllerTests(unittest.TestCase):
                 self.controller.stop()
         self.manager.unit["ExecStart"] = "{ path=/usr/bin/python3 ; argv[]=" + original + " ; ignore_errors=no ; }"
         self.assertTrue(self.controller.status()["owned"])
-
-    def test_relocation_preserves_exact_legacy_service_ownership(self):
-        self.controller.start("image")
-        old = self.manager.unit["ExecStart"]
-        legacy = "/home/alex/git/my/h3/tools/gen/gen.py"
-        self.controller.runner = Path("/home/alex/.config/my_scripts/gen/gen.py")
-        self.manager.unit["ExecStart"] = old.replace(str(gen.Path(gen.__file__).resolve()), legacy)
-        self.assertTrue(self.controller.status()["owned"])
-        for invalid in (legacy + "-foreign", "/home/alex/other/gen.py"):
-            self.manager.unit["ExecStart"] = old.replace(str(gen.Path(gen.__file__).resolve()), invalid)
-            self.assertFalse(self.controller.status()["owned"])
-        self.manager.unit["ExecStart"] = old.replace(str(gen.Path(gen.__file__).resolve()), legacy)
-        self.assertEqual(self.controller.stop()["result"], "stopped")
 
     def test_runner_exec_error_is_generic_and_not_retried(self):
         launch = self.root / "launch.json"

@@ -24,6 +24,11 @@
 # Lets the assistant hand work to any ordinary session (web-only, off by default).
 - id: tool-session-control
   disabled: false
+# Full-text session search (used by session/search and alex-session-manager's session_list).
+- id: session-query-sqlite
+  config:
+    path: ':memory:'
+    openAt: first-search
 # Claude Code-like: free inside the conversation's directory, reads anywhere, and a
 # write outside it is denied by the sandbox and retried only with the owner's approval.
 - id: permission
@@ -48,6 +53,9 @@
     policy: ask
 # A service: never open a browser. The tokenized login URL (a new token on every start)
 # goes to the owner's user journal: `journalctl --user -u dsh-companion | grep token=`.
+- id: authentication-token
+  config:
+    cookieMaxAgeDays: 365
 - id: web-runtime
   config:
     openBrowser: false
@@ -183,6 +191,12 @@
       name: ../../../git/my/dsh-customs/plugins/trash/index.mjs
     - id: alex-session-manager
       name: ../../../git/my/dsh-customs/plugins/session-manager/index.mjs
+    - id: alex-companion-ui
+      name: ../../../git/my/dsh-customs/plugins/companion-ui/index.mjs
+- id: ui-brand-official
+  disabled: true
+- id: ui-sidebar
+  disabled: true
 - id: llm-retry
   disabled: true
 # The harness developer context (implementation checkout, `pnpm run dev:web` HMR notes)
